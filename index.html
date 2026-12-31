@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python OpenCV: Image Color Manipulation | Alphagen Learning</title>
+
+  <!-- Google Fonts: Poppins & Fira Code -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome & Canvas Confetti CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'sans-serif'],
+            mono: ['Fira Code', 'monospace']
+          },
+          colors: {
+            alphagen: {
+              purple: '#5E48C4',
+              purpleDark: '#4A3AAD',
+              purpleMid: '#7B6ED4',
+              purplePale: '#EAE7FE',
+              purpleGhost: '#F5F4FF',
+              yellow: '#FFD071',
+              yellowDark: '#E6B84A',
+              yellowPale: '#FFF3CC',
+              nearBlack: '#1A1A1A',
+              darkGrey: '#404048',
+              midGrey: '#888896',
+              lightGrey: '#F2F2F4',
+              cyan: '#59E4FB',
+              cyanDark: '#055F6E',
+              cyanPale: '#E0FAFE',
+              coral: '#ED5661',
+              coralDark: '#993040',
+              coralPale: '#FFF0F1'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      margin: 0;
+      padding: 12px;
+      background-color: #0f081d;
+      font-family: 'Poppins', sans-serif;
+      color: #1A1A1A;
+      overflow-x: hidden;
+      user-select: none;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .stage-wrapper {
+      width: 100%;
+      max-width: 1280px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .slide-stage {
+      width: 1280px;
+      height: 720px;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      background-color: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      border: 1px solid #EAE7FE;
+      transform-origin: top center;
+    }
+
+    .slide-panel {
+      width: 1280px;
+      height: 720px;
+      padding: 66px 42px 18px 42px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      box-sizing: border-box;
+      background: #ffffff;
+    }
+
+    .slide-panel.active {
+      display: flex;
+      animation: slideInSmooth 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideInSmooth {
+      from { opacity: 0; transform: scale(0.985) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .btn-interactive {
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-interactive:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 10px 20px -5px rgba(94, 72, 196, 0.3);
+    }
+    .btn-interactive:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .nav-bar {
+      width: 1280px;
+      margin: 12px auto 8px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      transform-origin: top center;
+    }
+
+    .nav-btn {
+      background: #2A1C68;
+      color: #FFD071;
+      border: 2px solid #5E48C4;
+      padding: 10px 24px;
+      border-radius: 14px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: #5E48C4;
+      color: #ffffff;
+      transform: scale(1.04);
+    }
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .nav-btn.finish-btn {
+      background: #FFD071;
+      color: #1A1A1A;
+      border-color: #FFD071;
+      animation: pulseFinish 1.6s infinite alternate;
+    }
+
+    @keyframes pulseFinish {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 208, 113, 0.6); }
+      100% { transform: scale(1.05); box-shadow: 0 0 16px 4px rgba(255, 208, 113, 0.4); }
+    }
+
+    .dot-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2A1C68;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dot-indicator.active {
+      background: #FFD071;
+      width: 18px;
+      border-radius: 10px;
+    }
+
+    .spark-wavy-underline {
+      position: relative;
+      display: inline-block;
+      color: #5E48C4;
+    }
+    .spark-wavy-underline::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -6px;
+      width: 100%;
+      height: 12px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 4' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q 5 0, 10 2 T 20 2' fill='none' stroke='%23FFD071' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-size: 20px 12px;
+    }
+
+    .quiz-option {
+      background: #ffffff;
+      border: 2px solid #EAE7FE;
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1A1A1A;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+    .quiz-option:hover {
+      border-color: #5E48C4;
+      background: #F5F4FF;
+      transform: translateX(2px);
+    }
+    .quiz-option.selected-correct {
+      background: #f0fdf4 !important;
+      border-color: #22c55e !important;
+      color: #14532d !important;
+    }
+    .quiz-option.selected-wrong {
+      background: #FFF0F1 !important;
+      border-color: #ED5661 !important;
+      color: #993040 !important;
+    }
+
+    .checkbox-card {
+      background: #ffffff;
+      border: 2px solid #EAE7FE;
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .checkbox-card:hover {
+      border-color: #5E48C4;
+      background: #F5F4FF;
+    }
+    .checkbox-card.checked {
+      background: #f0fdf4;
+      border-color: #22c55e;
+    }
+    .checkbox-box {
+      width: 22px;
+      height: 22px;
+      border: 2px solid #5E48C4;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 11px;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .checkbox-card.checked .checkbox-box {
+      background: #22c55e;
+      border-color: #22c55e;
+    }
+
+    .code-select, .code-input {
+      background: #1e293b;
+      color: #FFD071;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-family: 'Fira Code', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .code-select {
+      cursor: pointer;
+    }
+    .code-select:hover, .code-select:focus, .code-input:focus {
+      border-color: #59E4FB;
+      background: #0f172a;
+    }
+
+    .syntax-param {
+      padding: 2px 5px;
+      border-radius: 5px;
+      transition: all 0.2s ease;
+      display: inline-block;
+      cursor: pointer;
+    }
+    .syntax-param:hover {
+      background: rgba(255, 208, 113, 0.25);
+    }
+    .syntax-param-active {
+      background: #FFD071;
+      color: #1A1A1A !important;
+      font-weight: 800;
+      box-shadow: 0 0 10px rgba(255, 208, 113, 0.5);
+    }
+
+    .interp-pill {
+      background: #1e293b;
+      border: 2px solid #334155;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+    .interp-pill:hover {
+      border-color: #59E4FB;
+    }
+    .interp-pill.active-pill {
+      background: #FFD071;
+      border-color: #FFD071;
+      color: #1A1A1A;
+      box-shadow: 0 4px 12px rgba(255, 208, 113, 0.35);
+    }
+  </style>
+</head>
+
+<body>
+<div class="stage-wrapper">
+
+  <!-- TOP ALPHAGEN BRANDING BAR -->
+  <header class="w-full bg-alphagen-purpleDark px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-white shadow-md rounded-2xl mb-3 border border-alphagen-purpleMid">
+    <div class="flex items-center gap-3">
+      <div class="bg-alphagen-yellow text-alphagen-nearBlack px-4 py-2 rounded-xl font-extrabold text-xs md:text-sm shadow-sm flex items-center gap-2">
+        <span class="tracking-wide">ALPHAGEN LEARNING</span>
+      </div>
+      <span class="font-extrabold text-base md:text-lg tracking-tight text-white">
+        Python OpenCV: Image Color Manipulation
+      </span>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button onclick="toggleAudio()" id="top-audio-btn" class="bg-alphagen-purple hover:bg-alphagen-purpleMid text-white p-2 rounded-lg transition-all" title="Toggle Sound">
+        <i class="fa-solid fa-volume-high text-base" id="sound-icon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 1280x720 FIXED PRESENTATION STAGE -->
+  <div class="slide-stage">
+
+    <!-- Header Navigation Bar inside Stage -->
+    <header class="w-full bg-white border-b border-alphagen-purplePale px-6 py-2.5 flex items-center justify-between relative z-50">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-alphagen-purple flex items-center justify-center text-white text-xl shadow-md shadow-alphagen-purple/20">
+          <i class="fa-solid fa-palette"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base text-alphagen-purple tracking-tight">Image Color Manipulation</h1>
+          <p class="text-xs font-semibold text-alphagen-yellowDark">Grayscale Conversion &amp; Adding Color Filters</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5" id="header-dots-container"></div>
+
+      <div class="flex items-center gap-3">
+        <span id="slide-counter-pill" class="text-xs font-bold text-alphagen-purple bg-alphagen-purpleGhost px-3.5 py-1.5 rounded-full border border-alphagen-purplePale">
+          Slide 1 / 10
+        </span>
+
+        <select id="slide-dropdown" onchange="goToSlide(parseInt(this.value))" class="text-xs font-bold text-alphagen-nearBlack bg-alphagen-lightGrey hover:bg-slate-200 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer focus:outline-none focus:border-alphagen-purple transition max-w-[235px]">
+          <option value="1">1. Title: Image Color Manipulation</option>
+          <option value="2">2. Session Agenda</option>
+          <option value="3">3. Where Used in AI Systems</option>
+          <option value="4">4. What is Image Grayscale?</option>
+          <option value="5">5. Grayscale Methods Explorer</option>
+          <option value="6">6. Coding Challenge 1: Grayscale</option>
+          <option value="7">7. What is a Color Filter?</option>
+          <option value="8">8. Color Filter Interactive Lab</option>
+          <option value="9">9. Coding Challenge 2: Color Filter</option>
+          <option value="10">10. Final Quiz &amp; Celebrate!</option>
+        </select>
+
+        <button onclick="toggleAudio()" id="audio-btn" class="w-9 h-9 rounded-xl bg-alphagen-purpleGhost hover:bg-alphagen-purplePale text-alphagen-purple border border-alphagen-purplePale flex items-center justify-center text-sm transition btn-interactive" title="Toggle Sound">
+          <i class="fa-solid fa-volume-high"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= SLIDE 1: TITLE SCREEN ================= -->
+    <div id="slide-1" class="slide-panel active justify-center items-center text-center">
+      <div class="inline-flex items-center gap-2 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale text-alphagen-purple text-xs font-extrabold px-6 py-2 rounded-full mb-6 tracking-wider uppercase">
+        <i class="fa-solid fa-palette text-alphagen-yellowDark"></i> PYTHON OPENCV
+      </div>
+
+      <h1 class="text-5xl md:text-6xl font-extrabold text-alphagen-nearBlack mb-10 tracking-tight leading-tight max-w-4xl">
+        Python OpenCV: <br><span class="spark-wavy-underline">Image Color Manipulation</span>
+      </h1>
+
+      <button onclick="nextSlide(); playSound('pop')" class="bg-alphagen-yellow hover:bg-alphagen-yellowDark text-alphagen-nearBlack font-extrabold text-xl px-12 py-5 rounded-2xl shadow-xl btn-interactive flex items-center gap-3">
+        <span>Start Exploring</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+
+    <!-- ================= SLIDE 2: SESSION AGENDA ================= -->
+    <div id="slide-2" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Lesson Roadmap</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-2">Session Agenda</h2>
+      </div>
+
+      <div class="grid grid-cols-2 gap-8 my-auto items-stretch">
+        <!-- Item 1: Grayscale -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-8 flex flex-col justify-center shadow-sm">
+          <div class="w-14 h-14 rounded-2xl bg-alphagen-purple text-white font-extrabold text-2xl flex items-center justify-center mb-5 shadow">1</div>
+          <h3 class="font-extrabold text-2xl text-alphagen-purple mb-3">Image Grayscale</h3>
+          <p class="text-base text-alphagen-darkGrey font-medium leading-relaxed">
+            Convert a color image to a grayscale image using three different methods.
+          </p>
+        </div>
+
+        <!-- Item 2: Adding Color Filter -->
+        <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-3xl p-8 flex flex-col justify-center shadow-sm">
+          <div class="w-14 h-14 rounded-2xl bg-alphagen-yellow text-alphagen-nearBlack font-extrabold text-2xl flex items-center justify-center mb-5 shadow">2</div>
+          <h3 class="font-extrabold text-2xl text-alphagen-nearBlack mb-3">Adding Color Filter to Images</h3>
+          <p class="text-base text-alphagen-darkGrey font-medium leading-relaxed">
+            Add colorful tinted filters on top of images and control how see-through they look.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 3: WHERE USED IN AI SYSTEMS ================= -->
+    <div id="slide-3" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Real-World Applications</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-2">Where Are These Concepts Used in AI Systems?</h2>
+      </div>
+
+      <div class="grid grid-cols-4 gap-5 my-auto items-stretch">
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-alphagen-purple text-white text-xl flex items-center justify-center mb-4 shadow">
+              <i class="fa-solid fa-eye"></i>
+            </div>
+            <h3 class="font-extrabold text-lg text-alphagen-purple mb-2">Edge &amp; Shape Detection</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-xs text-alphagen-darkGrey font-medium leading-relaxed">
+              <li>Grayscale turns photos into simple black-and-white.</li>
+              <li>Makes it easier for computers to see shapes and lines.</li>
+              <li>Helps AI work much faster.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-3xl p-5 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-alphagen-yellow text-alphagen-nearBlack text-xl flex items-center justify-center mb-4 shadow">
+              <i class="fa-solid fa-file-lines"></i>
+            </div>
+            <h3 class="font-extrabold text-lg text-alphagen-nearBlack mb-2">Text Scanning (OCR)</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-xs text-alphagen-darkGrey font-medium leading-relaxed">
+              <li>Scanners turn pages and receipts into grayscale.</li>
+              <li>Dark letters stand out clearly on white paper.</li>
+              <li>Makes reading text easy for apps.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-alphagen-cyanPale/60 border-2 border-alphagen-cyanDark/30 rounded-3xl p-5 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-alphagen-cyan text-alphagen-nearBlack text-xl flex items-center justify-center mb-4 shadow">
+              <i class="fa-solid fa-camera-retro"></i>
+            </div>
+            <h3 class="font-extrabold text-lg text-alphagen-cyanDark mb-2">Photo Apps &amp; AR Filters</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-xs text-alphagen-darkGrey font-medium leading-relaxed">
+              <li>Apps place see-through colors over photos.</li>
+              <li>Creates warm, cool, or fun moods.</li>
+              <li>Works live on your phone camera.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 text-white flex flex-col justify-between shadow-lg">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-alphagen-coral text-white text-xl flex items-center justify-center mb-4 shadow">
+              <i class="fa-solid fa-brain"></i>
+            </div>
+            <h3 class="font-extrabold text-lg text-alphagen-yellow mb-2">AI Training &amp; Practice</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-xs text-slate-300 font-medium leading-relaxed">
+              <li>We add color tints to practice photos.</li>
+              <li>Teaches AI to see in different lighting.</li>
+              <li>Helps robots recognize objects anywhere.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 4: PART 1 - WHAT IS IMAGE GRAYSCALE? ================= -->
+    <div id="slide-4" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Part 1: Image Grayscale — Core Concept</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">What is Image Grayscale?</h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-6 my-auto items-stretch">
+        <!-- Left: Interactive Pixel Intensity Strip (5 cols) -->
+        <div class="col-span-5 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between items-center">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-xs font-extrabold text-alphagen-purple uppercase"><i class="fa-solid fa-sliders mr-1"></i> Single Intensity Value</span>
+            <span id="s4-val-badge" class="text-xs font-mono font-bold bg-alphagen-purple text-white px-2.5 py-0.5 rounded-full">128</span>
+          </div>
+
+          <div class="my-auto flex flex-col items-center justify-center w-full gap-3">
+            <div id="s4-gray-swatch" class="w-32 h-32 rounded-3xl border-4 border-alphagen-purple shadow-lg flex items-center justify-center font-mono font-extrabold text-xl" style="background-color: rgb(128,128,128); color: #ffffff;">
+              128
+            </div>
+            <input id="s4-gray-slider" type="range" min="0" max="255" value="128" oninput="updateS4GraySwatch(this.value)" class="w-full accent-alphagen-purple cursor-pointer">
+            <div class="w-full flex justify-between text-[11px] font-mono font-bold text-alphagen-darkGrey">
+              <span>0 (Black)</span>
+              <span>128 (Mid Gray)</span>
+              <span>255 (White)</span>
+            </div>
+          </div>
+
+          <div class="w-full bg-white p-2.5 rounded-xl border border-alphagen-purplePale text-center text-xs font-bold text-alphagen-darkGrey">
+            Instead of 3 color channels (<span class="text-blue-600">B</span>, <span class="text-emerald-600">G</span>, <span class="text-rose-600">R</span>), every pixel holds <strong>just 1 number</strong>!
+          </div>
+        </div>
+
+        <!-- Right: Core Explanation & 3 Methods Preview (7 cols) -->
+        <div class="col-span-7 bg-slate-900 border-2 border-slate-800 rounded-3xl p-6 text-white flex flex-col justify-between shadow-xl">
+          <div class="space-y-4">
+            <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+              <h3 class="text-alphagen-yellow font-extrabold text-base mb-1.5">
+                <i class="fa-solid fa-circle-half-stroke mr-1.5"></i> Why Convert to Grayscale?
+              </h3>
+              <p class="text-xs md:text-sm text-slate-200 leading-relaxed">
+                In a grayscale image, each pixel is represented by a single intensity value from <strong>0 (black)</strong> to <strong>255 (white)</strong>. Because it is simpler to process and contains only brightness information, it is ideal for <strong>edge detection, image analysis, and feature extraction</strong>.
+              </p>
+            </div>
+
+            <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-alphagen-cyan mb-2.5">
+                <i class="fa-solid fa-layer-group mr-1.5"></i> Color Channels: BGR vs. Grayscale
+              </h4>
+              <div class="grid grid-cols-2 gap-3 text-center text-xs">
+                <div class="bg-slate-900 border border-slate-700 rounded-xl p-3">
+                  <div class="text-alphagen-yellow font-extrabold mb-2">Color Image (3 Channels)</div>
+                  <div class="flex justify-center gap-1.5 mb-2 font-mono font-bold text-[11px]">
+                    <span class="bg-blue-600 text-white px-2 py-1 rounded">B</span>
+                    <span class="bg-emerald-600 text-white px-2 py-1 rounded">G</span>
+                    <span class="bg-rose-600 text-white px-2 py-1 rounded">R</span>
+                  </div>
+                  <div class="text-slate-300 text-[11px]">Every pixel stores <strong>3 numbers</strong> (Blue, Green, Red).</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-700 rounded-xl p-3">
+                  <div class="text-alphagen-cyan font-extrabold mb-2">Grayscale (1 Channel)</div>
+                  <div class="flex justify-center gap-1.5 mb-2 font-mono font-bold text-[11px]">
+                    <span class="bg-slate-400 text-slate-950 px-3 py-1 rounded">Gray</span>
+                  </div>
+                  <div class="text-slate-300 text-[11px]">Every pixel stores <strong>just 1 number</strong> (0 to 255).</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/95 p-3.5 rounded-2xl border border-alphagen-cyan/40 text-xs font-sans text-slate-200 leading-relaxed">
+            <strong class="text-alphagen-cyan"><i class="fa-solid fa-lightbulb mr-1"></i> BGR Reminder:</strong> OpenCV stores color pixels in <strong>Blue, Green, Red</strong> order—not RGB!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 5: GRAYSCALE METHODS INTERACTIVE EXPLORER (TABS + CODE + SIMULATION) ================= -->
+    <div id="slide-5" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Part 1: Interactive Grayscale Explorer</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Three Methods to Convert an Image to Grayscale</h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-5 my-auto items-stretch">
+        <!-- Left: 3 Toggle Tabs + Clickable Syntax + Code + Explanation (7 cols) -->
+        <div class="col-span-7 bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 text-white flex flex-col justify-between shadow-xl">
+          <div>
+            <!-- 3 Interactive Method Tabs -->
+            <div class="grid grid-cols-3 gap-2.5 mb-2.5">
+              <button onclick="selectGrayMethod('cvtcolor')" id="gray-tab-cvtcolor" class="interp-pill active-pill">1. cv2.cvtColor()</button>
+              <button onclick="selectGrayMethod('imread')" id="gray-tab-imread" class="interp-pill">2. imread(flag=0)</button>
+              <button onclick="selectGrayMethod('average')" id="gray-tab-average" class="interp-pill">3. Average Method</button>
+            </div>
+
+            <!-- Syntax Box -->
+            <div class="bg-slate-950 px-3 py-2 rounded-xl border border-slate-700 mb-2 font-mono text-xs text-slate-300" id="s5-gray-syntax"></div>
+
+            <!-- Focused Code Snippet -->
+            <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 font-mono text-[11px] leading-relaxed space-y-1 mb-2" id="s5-gray-code"></div>
+
+            <!-- Explanation Box -->
+            <div class="bg-slate-950/95 p-2.5 rounded-xl border border-alphagen-cyan/40 text-xs font-sans text-slate-200 leading-relaxed space-y-1">
+              <div id="s5-gray-how"></div>
+              <div id="s5-gray-param-detail" class="text-[11px] text-slate-300 pt-1 border-t border-slate-800">
+                <strong class="text-cyan-300">Tip:</strong> Click any parameter in the syntax box above to see what it does!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Original vs Grayscale Canvas Simulation + Live Toggle (5 cols) -->
+        <div class="col-span-5 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-4 flex flex-col justify-between items-center">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-xs font-extrabold text-alphagen-purple uppercase"><i class="fa-solid fa-eye mr-1"></i> Before vs After</span>
+            <span id="s5-gray-badge" class="text-[11px] font-mono font-bold bg-white px-2.5 py-0.5 rounded-full border border-alphagen-purplePale text-alphagen-purple">balloons.jpg</span>
+          </div>
+
+          <!-- Side by Side Canvas Preview -->
+          <div class="my-auto grid grid-cols-2 gap-2.5 w-full bg-white p-2.5 rounded-2xl border border-alphagen-purplePale">
+            <div class="flex flex-col items-center">
+              <canvas id="canvas-s5-gray-orig" width="195" height="145" class="w-full rounded-xl border border-slate-400 shadow-sm"></canvas>
+              <span class="text-[11px] font-bold text-alphagen-darkGrey mt-1">Original Image</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <canvas id="canvas-s5-gray-out" width="195" height="145" class="w-full rounded-xl border-2 border-alphagen-purple shadow-sm"></canvas>
+              <span id="s5-gray-out-label" class="text-[11px] font-extrabold text-alphagen-purple mt-1">Grayscale Image</span>
+            </div>
+          </div>
+
+          <!-- Interactive Note / Mode Toggle -->
+          <div class="w-full bg-white p-2.5 rounded-xl border border-alphagen-purplePale flex items-center justify-between gap-2 text-xs">
+            <span id="s5-gray-note" class="text-alphagen-darkGrey font-medium text-[11px]">
+              <strong class="text-alphagen-purple">Output:</strong> Single-channel 0–255 brightness
+            </span>
+            <button onclick="toggleGrayPreviewMode()" id="s5-gray-toggle-btn" class="bg-alphagen-purple hover:bg-alphagen-purpleDark text-white font-bold text-[11px] px-3 py-1.5 rounded-lg shrink-0 btn-interactive">
+              Run Grayscale
+            </button>
+          </div>
+
+          <!-- Pixel Average Loop Simulator (shown when clicking for-loop in Method 3) -->
+          <div id="s5-pixel-sim-box" class="hidden w-full mt-2 bg-slate-900 text-white p-3 rounded-xl border-2 border-alphagen-yellow text-[11px]">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-extrabold text-alphagen-yellow"><i class="fa-solid fa-calculator mr-1"></i> Pixel Average Simulator</span>
+              <select id="s5-pixel-preset" onchange="updatePixelAvgSim()" class="code-select text-[10px]">
+                <option value="220,90,40">Blueish (220, 90, 40)</option>
+                <option value="40,180,240">Warm Orange (40, 180, 240)</option>
+                <option value="60,210,80">Bright Green (60, 210, 80)</option>
+                <option value="180,40,160">Purple (180, 40, 160)</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <div id="s5-sim-color-swatch" class="w-8 h-8 rounded-lg border border-white/50 shadow"></div>
+                <div class="font-mono leading-tight">
+                  <div class="text-slate-300 text-[10px]">BGR Pixel</div>
+                  <div id="s5-sim-bgr-text" class="font-bold text-cyan-300">(220, 90, 40)</div>
+                </div>
+              </div>
+              <div class="font-mono text-center text-[10px] text-slate-300">
+                <div id="s5-sim-math">(220+90+40)/3</div>
+                <div class="text-alphagen-yellow font-bold">→ <span id="s5-sim-avg-num">116</span></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <div id="s5-sim-gray-swatch" class="w-8 h-8 rounded-lg border border-white/50 shadow"></div>
+                <div class="font-mono leading-tight">
+                  <div class="text-slate-300 text-[10px]">Gray Pixel</div>
+                  <div id="s5-sim-gray-text" class="font-bold text-white">116</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 6: CODING CHALLENGE 1 - GRAYSCALE ================= -->
+    <div id="slide-6" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Coding Challenge 1</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-2">Convert Images to Grayscale (All 3 Methods)</h2>
+      </div>
+
+      <div class="max-w-3xl w-full mx-auto bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-6 flex flex-col justify-between my-auto shadow-sm">
+        <div>
+          <h3 class="font-extrabold text-sm text-alphagen-purple uppercase tracking-wider mb-3.5">
+            <i class="fa-solid fa-list-check mr-1.5"></i> Challenge 1 Checklist
+          </h3>
+
+          <div class="space-y-3 text-sm">
+            <div class="checkbox-card" id="ch1-1" onclick="toggleChallengeCheck('ch1-1', 'ch1', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">1. Load <strong>any image of your choice</strong> and convert it to grayscale using the first method.</span>
+            </div>
+
+            <div class="checkbox-card" id="ch1-2" onclick="toggleChallengeCheck('ch1-2', 'ch1', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">2. Load a <strong>second image of your choice</strong> directly in grayscale using the second method.</span>
+            </div>
+
+            <div class="checkbox-card" id="ch1-3" onclick="toggleChallengeCheck('ch1-3', 'ch1', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">3. Load a <strong>third image of your choice</strong> and convert it using the third method (Average loop).</span>
+            </div>
+
+            <div class="checkbox-card" id="ch1-4" onclick="toggleChallengeCheck('ch1-4', 'ch1', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">4. Save and display all three grayscale output images.</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="ch1-status" class="mt-4 p-3 bg-white border border-alphagen-purplePale rounded-2xl text-sm font-bold text-alphagen-purple text-center">
+          Progress: <span id="ch1-count" class="text-alphagen-yellowDark font-extrabold">0 / 4</span> Completed
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 7: PART 2 - WHAT IS A COLOR FILTER? ================= -->
+    <div id="slide-7" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Part 2: Adding Color Filter to Images</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">How Do Color Filters Work in OpenCV?</h2>
+      </div>
+
+      <div class="flex flex-col justify-between my-auto gap-5">
+        <!-- Top Definition Banner -->
+        <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 text-white flex items-center justify-between gap-6 shadow-lg">
+          <div class="space-y-1.5">
+            <span class="bg-alphagen-yellow text-alphagen-nearBlack text-[11px] font-extrabold px-3 py-0.5 rounded-full uppercase">Core Concept</span>
+            <h3 class="text-xl font-extrabold text-white">Placing a Translucent Colored Sheet Over a Photo</h3>
+            <p class="text-xs md:text-sm text-slate-300 leading-relaxed max-w-3xl">
+              Adding a color filter means creating a solid-color overlay the same size as your image and blending them together using a <strong>transparency value (0 to 1)</strong> to control the tint strength!
+            </p>
+          </div>
+          <div class="w-16 h-16 rounded-2xl bg-alphagen-purple flex items-center justify-center text-alphagen-yellow text-3xl shrink-0 shadow">
+            <i class="fa-solid fa-layer-group"></i>
+          </div>
+        </div>
+
+        <!-- 5 Steps from PDF -->
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-alphagen-purple mb-3">
+            <i class="fa-solid fa-list-ol mr-1.5"></i> 5 Steps to Add a Color Filter:
+          </h4>
+          <div class="grid grid-cols-5 gap-3.5">
+            <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-2xl p-4 flex flex-col justify-between">
+              <div class="w-8 h-8 rounded-xl bg-alphagen-purple text-white font-extrabold text-sm flex items-center justify-center mb-2">1</div>
+              <h5 class="font-extrabold text-xs text-alphagen-purple mb-1">Load Image</h5>
+              <p class="text-[11px] text-alphagen-darkGrey font-medium">Read your input photo with <code class="font-mono text-purple-700">cv2.imread()</code>.</p>
+            </div>
+            <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-2xl p-4 flex flex-col justify-between">
+              <div class="w-8 h-8 rounded-xl bg-alphagen-yellow text-alphagen-nearBlack font-extrabold text-sm flex items-center justify-center mb-2">2</div>
+              <h5 class="font-extrabold text-xs text-alphagen-nearBlack mb-1">Define Color</h5>
+              <p class="text-[11px] text-alphagen-darkGrey font-medium">Pick a <strong>BGR</strong> tuple like <code class="font-mono text-amber-800">(255, 0, 0)</code> for Blue.</p>
+            </div>
+            <div class="bg-alphagen-cyanPale/60 border-2 border-alphagen-cyanDark/30 rounded-2xl p-4 flex flex-col justify-between">
+              <div class="w-8 h-8 rounded-xl bg-alphagen-cyan text-alphagen-nearBlack font-extrabold text-sm flex items-center justify-center mb-2">3</div>
+              <h5 class="font-extrabold text-xs text-alphagen-cyanDark mb-1">Transparency</h5>
+              <p class="text-[11px] text-alphagen-darkGrey font-medium">Choose a float from <code class="font-mono text-cyan-800">0</code> to <code class="font-mono text-cyan-800">1</code> (e.g., <code class="font-mono">0.5</code>).</p>
+            </div>
+            <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-2xl p-4 flex flex-col justify-between">
+              <div class="w-8 h-8 rounded-xl bg-alphagen-purple text-white font-extrabold text-sm flex items-center justify-center mb-2">4</div>
+              <h5 class="font-extrabold text-xs text-alphagen-purple mb-1">Color Overlay</h5>
+              <p class="text-[11px] text-alphagen-darkGrey font-medium">Build matching array using <code class="font-mono text-purple-700">np.full_like()</code>.</p>
+            </div>
+            <div class="bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 text-white flex flex-col justify-between">
+              <div class="w-8 h-8 rounded-xl bg-alphagen-coral text-white font-extrabold text-sm flex items-center justify-center mb-2">5</div>
+              <h5 class="font-extrabold text-xs text-alphagen-yellow mb-1">Blend Images</h5>
+              <p class="text-[11px] text-slate-300 font-medium">Mix both with <code class="font-mono text-cyan-300">cv2.addWeighted()</code>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 8: COLOR FILTER INTERACTIVE LAB ================= -->
+    <div id="slide-8" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Interactive Color Filter Lab</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Blend Color Overlays with <code class="font-mono">cv2.addWeighted()</code></h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-5 my-auto items-stretch">
+        <!-- Left: Function Inspector Tabs + Live Code Controls + Explanation (7 cols) -->
+        <div class="col-span-7 bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 text-white flex flex-col justify-between shadow-xl">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-alphagen-yellow">
+                <i class="fa-solid fa-code mr-1"></i> Complete Code (Scroll &amp; Click Any Part)
+              </span>
+              <span class="text-[10px] font-mono text-slate-400">BGR + Transparency</span>
+            </div>
+
+            <!-- Scrollable Single Code Window where parts are clickable -->
+            <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 font-mono text-[11px] leading-loose space-y-1 mb-2.5 max-h-[260px] overflow-y-auto">
+              <div><span onclick="inspectFilterCode('import', event)" class="syntax-param text-purple-300">import cv2</span></div>
+              <div><span onclick="inspectFilterCode('import', event)" class="syntax-param text-purple-300">import numpy as np</span></div>
+              <div class="pt-1 text-slate-400"># 1. Load the image</div>
+              <div><span onclick="inspectFilterCode('imread', event)" class="syntax-param text-slate-200">image = cv2.imread('happy_birthday.jpg')</span></div>
+              <div class="pt-1 text-slate-400"># 2. Define the BGR color filter</div>
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span onclick="inspectFilterCode('color', event)" class="syntax-param text-cyan-300">color_filter</span> =
+                <select id="s8-color-select" onchange="updateColorFilterSim()" class="code-select">
+                  <option value="255,0,0" selected>(255, 0, 0)  # Blue</option>
+                  <option value="0,0,255">(0, 0, 255)  # Red</option>
+                  <option value="0,255,0">(0, 255, 0)  # Green</option>
+                  <option value="0,200,255">(0, 200, 255) # Amber/Gold</option>
+                  <option value="200,72,94">(200, 72, 94) # Purple</option>
+                </select>
+              </div>
+              <div class="pt-1 text-slate-400"># 3. Define transparency (0 = clear, 1 = solid color)</div>
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span onclick="inspectFilterCode('alpha', event)" class="syntax-param text-pink-300">transparency</span> =
+                <select id="s8-alpha-select" onchange="updateColorFilterSim()" class="code-select">
+                  <option value="0.0">0.0</option>
+                  <option value="0.25">0.25</option>
+                  <option value="0.5" selected>0.5</option>
+                  <option value="0.75">0.75</option>
+                  <option value="1.0">1.0</option>
+                </select>
+              </div>
+              <div class="pt-1 text-slate-400"># 4. Create the colored overlay</div>
+              <div class="flex items-center flex-wrap gap-0.5">
+                <span onclick="inspectFilterCode('full_like_var', event)" class="syntax-param text-emerald-300">color_overlay</span> =
+                <span onclick="inspectFilterCode('full_like', event)" class="syntax-param syntax-param-active text-cyan-300 font-bold">np.full_like</span>(<span onclick="inspectFilterCode('fl_image', event)" class="syntax-param text-slate-200">image</span>,
+                <span onclick="inspectFilterCode('fl_color', event)" class="syntax-param text-cyan-200">color_filter</span>,
+                <span onclick="inspectFilterCode('fl_dtype', event)" class="syntax-param text-amber-300">dtype=np.uint8</span>)
+              </div>
+              <div class="pt-1 text-slate-400"># 5. Blend the image and overlay together</div>
+              <div class="flex items-center flex-wrap gap-0.5">
+                result =
+                <span onclick="inspectFilterCode('addWeighted', event)" class="syntax-param text-yellow-300 font-bold">cv2.addWeighted</span>(<span onclick="inspectFilterCode('aw_image', event)" class="syntax-param text-slate-200">image</span>,
+                <span onclick="inspectFilterCode('aw_w1', event)" class="syntax-param text-emerald-300" id="s8-code-w1">0.5</span>,
+                <span onclick="inspectFilterCode('aw_overlay', event)" class="syntax-param text-cyan-300">color_overlay</span>,
+                <span onclick="inspectFilterCode('aw_w2', event)" class="syntax-param text-pink-300" id="s8-code-w2">0.5</span>,
+                <select id="s8-gamma-select" onclick="inspectFilterCode('aw_gamma', event)" onchange="updateColorFilterSim()" class="code-select" title="Brightness (gamma)">
+                  <option value="-40">-40</option>
+                  <option value="0" selected>0</option>
+                  <option value="40">40</option>
+                  <option value="80">80</option>
+                </select>)
+              </div>
+              <div class="pt-1 text-slate-400"># Display the images</div>
+              <div><span onclick="inspectFilterCode('imshow', event)" class="syntax-param text-slate-300">cv2.imshow('Image with Color Filter', result)</span></div>
+              <div><span onclick="inspectFilterCode('imshow', event)" class="syntax-param text-slate-300">cv2.waitKey(0)</span></div>
+              <div><span onclick="inspectFilterCode('imshow', event)" class="syntax-param text-slate-300">cv2.destroyAllWindows()</span></div>
+            </div>
+
+            <!-- Explanation Box -->
+            <div id="s8-filter-explain" class="bg-slate-950/95 p-3 rounded-xl border border-alphagen-cyan/40 text-xs font-sans text-slate-200 leading-relaxed">
+              <strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> np.full_like():</strong> Creates a brand new blank image with the <strong>exact same size and shape</strong> as your original photo, filled completely with your chosen BGR color!
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Happy Birthday Card Canvas Before vs After (5 cols) -->
+        <div class="col-span-5 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-4 flex flex-col justify-between items-center">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-xs font-extrabold text-alphagen-purple uppercase"><i class="fa-solid fa-eye mr-1"></i> Before vs After</span>
+            <span id="s8-filter-badge" class="text-[11px] font-mono font-bold bg-white px-2.5 py-0.5 rounded-full border border-alphagen-purplePale text-alphagen-purple">BGR (255,0,0) | α=0.5</span>
+          </div>
+
+          <div class="my-auto grid grid-cols-2 gap-2.5 w-full bg-white p-2.5 rounded-2xl border border-alphagen-purplePale">
+            <div class="flex flex-col items-center">
+              <canvas id="canvas-s8-filter-orig" width="195" height="190" class="w-full rounded-xl border border-slate-400 shadow-sm"></canvas>
+              <span class="text-[11px] font-bold text-alphagen-darkGrey mt-1">Without Filter</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <canvas id="canvas-s8-filter-out" width="195" height="190" class="w-full rounded-xl border-2 border-alphagen-purple shadow-sm"></canvas>
+              <span id="s8-filter-out-label" class="text-[11px] font-extrabold text-alphagen-purple mt-1">With Color Filter</span>
+            </div>
+          </div>
+
+          <div class="w-full bg-white p-2.5 rounded-xl border border-alphagen-purplePale text-center text-xs font-bold text-alphagen-darkGrey">
+            Try changing the <span class="text-alphagen-purple">BGR color</span> and <span class="text-alphagen-purple">transparency</span> dropdowns in the code!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 9: CODING CHALLENGE 2 - COLOR FILTER ================= -->
+    <div id="slide-9" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Coding Challenge 2</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-2">Create &amp; Customize Your Own Color Filter</h2>
+      </div>
+
+      <div class="max-w-3xl w-full mx-auto bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-6 flex flex-col justify-between my-auto shadow-sm">
+        <div>
+          <h3 class="font-extrabold text-sm text-alphagen-purple uppercase tracking-wider mb-3.5">
+            <i class="fa-solid fa-list-check mr-1.5"></i> Challenge 2 Checklist
+          </h3>
+
+          <div class="space-y-3 text-sm">
+            <div class="checkbox-card" id="ch2-1" onclick="toggleChallengeCheck('ch2-1', 'ch2', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">1. Load any photo of your choice and pick a BGR color for your filter.</span>
+            </div>
+
+            <div class="checkbox-card" id="ch2-2" onclick="toggleChallengeCheck('ch2-2', 'ch2', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">2. Choose a transparency value between 0 and 1 and build the colored overlay.</span>
+            </div>
+
+            <div class="checkbox-card" id="ch2-3" onclick="toggleChallengeCheck('ch2-3', 'ch2', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">3. Blend the original image and the colored overlay together, then display both.</span>
+            </div>
+
+            <div class="checkbox-card" id="ch2-4" onclick="toggleChallengeCheck('ch2-4', 'ch2', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">4. Try a different filter color and a lower transparency value to compare the look.</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="ch2-status" class="mt-4 p-3 bg-white border border-alphagen-purplePale rounded-2xl text-sm font-bold text-alphagen-purple text-center">
+          Progress: <span id="ch2-count" class="text-alphagen-yellowDark font-extrabold">0 / 4</span> Completed
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 10: FINAL QUIZ & CELEBRATE ================= -->
+    <div id="slide-10" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Final Knowledge Check</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Final Quiz</h2>
+      </div>
+
+      <div class="space-y-3.5 my-auto">
+        <!-- Question 1 -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-4 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">1. Which flag value in <code class="font-mono text-purple-700">cv2.imread()</code> loads an image directly in grayscale?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-4 py-2 font-mono">0</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-4 py-2 font-mono">1</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-4 py-2 font-mono">255</button>
+          </div>
+        </div>
+
+        <!-- Question 2 -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-4 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">2. Which BGR color tuple produces a pure <strong>Blue</strong> color filter in OpenCV?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-3.5 py-2 font-mono">(255, 0, 0)</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 font-mono">(0, 255, 0)</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 font-mono">(0, 0, 255)</button>
+          </div>
+        </div>
+
+        <!-- Question 3 -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-4 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">3. Which function blends the original image and colored overlay using transparency?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 font-mono">cv2.cvtColor()</button>
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-3.5 py-2 font-mono">cv2.addWeighted()</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 font-mono">np.zeros()</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grand Celebration Button -->
+      <div>
+        <button onclick="triggerGrandCelebration()" class="w-full bg-alphagen-yellow hover:bg-alphagen-yellowDark text-alphagen-nearBlack font-extrabold py-3.5 rounded-2xl text-base btn-interactive shadow-lg flex items-center justify-center gap-3">
+          <i class="fa-solid fa-trophy text-alphagen-purple text-xl"></i>
+          <span>Celebrate</span>
+          <span>🎉</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation Control Bar -->
+  <div class="nav-bar">
+    <button id="prev-btn" class="nav-btn btn-interactive" onclick="prevSlide()" disabled>
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>Previous</span>
+    </button>
+
+    <span class="text-xs font-semibold text-white/90">
+      Use Arrow Keys (← / →) or buttons to navigate slides
+    </span>
+
+    <button id="next-btn" class="nav-btn btn-interactive" onclick="handleNextOrFinish()">
+      <span id="next-btn-text">Next</span>
+      <i id="next-btn-icon" class="fa-solid fa-arrow-right"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ================= JAVASCRIPT SYSTEM ================= -->
+<script>
+let currentSlide = 1;
+const totalSlides = 10;
+let soundEnabled = true;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+/* Web Audio Synthesizer */
+function playSound(type) {
+  if (!soundEnabled) return;
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'correct') {
+      o.type = 'sine';
+      o.frequency.setValueAtTime(523, now);
+      o.frequency.exponentialRampToValueAtTime(659, now + 0.15);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      o.start();
+      o.stop(now + 0.3);
+    } else if (type === 'wrong') {
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(180, now);
+      o.frequency.linearRampToValueAtTime(110, now + 0.2);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      o.start();
+      o.stop(now + 0.25);
+    } else {
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(360, now);
+      o.frequency.exponentialRampToValueAtTime(720, now + 0.08);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+      o.start();
+      o.stop(now + 0.08);
+    }
+  } catch (e) {}
+}
+
+function toggleAudio() {
+  soundEnabled = !soundEnabled;
+  const iconHtml = soundEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>';
+  const topAudioBtn = document.getElementById('top-audio-btn');
+  const stageAudioBtn = document.getElementById('audio-btn');
+  if (topAudioBtn) topAudioBtn.innerHTML = soundEnabled ? '<i class="fa-solid fa-volume-high text-base"></i>' : '<i class="fa-solid fa-volume-xmark text-base"></i>';
+  if (stageAudioBtn) stageAudioBtn.innerHTML = iconHtml;
+}
+
+/* Confetti Celebrations */
+function triggerSuccessConfetti() {
+  playSound('correct');
+  if (typeof confetti === 'function') {
+    confetti({ particleCount: 75, spread: 60, origin: { y: 0.6 } });
+  }
+}
+
+function triggerGrandCelebration() {
+  playSound('correct');
+  if (typeof confetti === 'function') {
+    confetti({
+      particleCount: 150,
+      spread: 90,
+      origin: { y: 0.5 },
+      colors: ['#5E48C4', '#FFD071', '#59E4FB', '#ED5661', '#10B981']
+    });
+    setTimeout(() => {
+      confetti({ particleCount: 90, angle: 60, spread: 55, origin: { x: 0 } });
+      confetti({ particleCount: 90, angle: 120, spread: 55, origin: { x: 1 } });
+    }, 250);
+  }
+}
+
+/* Navigation System */
+function initHeaderDots() {
+  const c = document.getElementById('header-dots-container');
+  if (!c) return;
+  c.innerHTML = '';
+  for (let i = 1; i <= totalSlides; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot-indicator ' + (i === 1 ? 'active' : '');
+    d.onclick = () => goToSlide(i);
+    c.appendChild(d);
+  }
+}
+
+function updateSlideDisplay() {
+  document.querySelectorAll('.slide-panel').forEach((p, i) => p.classList.toggle('active', i + 1 === currentSlide));
+  document.querySelectorAll('.dot-indicator').forEach((d, i) => d.classList.toggle('active', i + 1 === currentSlide));
+
+  const counterPill = document.getElementById('slide-counter-pill');
+  const dropdown = document.getElementById('slide-dropdown');
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const nextBtnText = document.getElementById('next-btn-text');
+  const nextBtnIcon = document.getElementById('next-btn-icon');
+
+  if (counterPill) counterPill.innerText = `Slide ${currentSlide} / ${totalSlides}`;
+  if (dropdown) dropdown.value = currentSlide;
+  if (prevBtn) prevBtn.disabled = currentSlide === 1;
+
+  if (nextBtn && nextBtnText && nextBtnIcon) {
+    if (currentSlide === totalSlides) {
+      nextBtnText.innerText = 'End & Celebrate';
+      nextBtnIcon.className = 'fa-solid fa-flag-checkered';
+      nextBtn.classList.add('finish-btn');
+    } else {
+      nextBtnText.innerText = 'Next';
+      nextBtnIcon.className = 'fa-solid fa-arrow-right';
+      nextBtn.classList.remove('finish-btn');
+    }
+  }
+}
+
+function handleNextOrFinish() {
+  if (currentSlide === totalSlides) {
+    triggerGrandCelebration();
+  } else {
+    nextSlide();
+  }
+}
+
+function nextSlide() {
+  if (currentSlide < totalSlides) {
+    currentSlide++;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function prevSlide() {
+  if (currentSlide > 1) {
+    currentSlide--;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function goToSlide(n) {
+  if (n >= 1 && n <= totalSlides) {
+    currentSlide = n;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function fitStageToScreen() {
+  const stage = document.querySelector('.slide-stage');
+  const nav = document.querySelector('.nav-bar');
+  if (!stage) return;
+  const availableWidth = window.innerWidth - 32;
+  if (availableWidth < 1280) {
+    const scale = availableWidth / 1280;
+    stage.style.transform = `scale(${scale})`;
+    stage.style.marginBottom = `-${720 * (1 - scale)}px`;
+    if (nav) nav.style.transform = `scale(${scale})`;
+  } else {
+    stage.style.transform = 'none';
+    stage.style.marginBottom = '0px';
+    if (nav) nav.style.transform = 'none';
+  }
+}
+
+/* ================= SLIDE 4: GRAYSCALE INTENSITY SLIDER ================= */
+function updateS4GraySwatch(val) {
+  const v = parseInt(val);
+  const swatch = document.getElementById('s4-gray-swatch');
+  const badge = document.getElementById('s4-val-badge');
+  if (swatch) {
+    swatch.style.backgroundColor = `rgb(${v},${v},${v})`;
+    swatch.style.color = v > 135 ? '#1A1A1A' : '#FFFFFF';
+    swatch.innerText = v;
+  }
+  if (badge) badge.innerText = v;
+}
+
+/* ================= SLIDE 5: GRAYSCALE METHODS EXPLORER ================= */
+let activeGrayMethod = 'cvtcolor';
+let isGrayOutputShown = true;
+
+const grayData = {
+  cvtcolor: {
+    badge: 'balloons.jpg',
+    outLabel: 'Grayscale (cvtColor)',
+    note: '<strong class="text-alphagen-purple">Output:</strong> Converted from BGR to Grayscale',
+    syntaxHtml: `<span class="text-slate-500 text-[10px] uppercase block mb-0.5">Syntax (Click any parameter to inspect):</span>
+      grayscale_image = <span onclick="inspectGrayParam('fn', event)" class="syntax-param syntax-param-active text-amber-300">cv2.cvtColor</span>(<span onclick="inspectGrayParam('img', event)" class="syntax-param text-slate-200">color_image</span>, <span onclick="inspectGrayParam('code', event)" class="syntax-param text-cyan-300">cv2.COLOR_BGR2GRAY</span>)`,
+    codeHtml: `<div class="text-slate-400"># Load a color image</div>
+      <div>color_image = cv2.imread(<span class="text-emerald-300">'balloons.jpg'</span>)</div>
+      <div class="text-slate-400"># Convert the color image to grayscale</div>
+      <div>grayscale_image = cv2.<span class="text-yellow-300 font-bold">cvtColor</span>(color_image, <span class="text-cyan-300 font-bold">cv2.COLOR_BGR2GRAY</span>)</div>`,
+    howHtml: `<strong class="text-alphagen-yellow">Method 1 — cv2.cvtColor():</strong> Converts an already-loaded BGR color image into a single-channel grayscale image.`,
+    params: {
+      fn: '<strong>cv2.cvtColor():</strong> Function used to convert an image from one color space to another.',
+      img: '<strong>color_image:</strong> The input color image on which grayscale conversion is performed.',
+      code: '<strong>cv2.COLOR_BGR2GRAY:</strong> Color conversion code telling OpenCV to convert from BGR format to grayscale.'
+    }
+  },
+  imread: {
+    badge: 'flowers.jpg',
+    outLabel: 'Grayscale (flag=0)',
+    note: '<strong class="text-alphagen-purple">Output:</strong> Loaded directly as 1-channel image',
+    syntaxHtml: `<span class="text-slate-500 text-[10px] uppercase block mb-0.5">Syntax (Click any parameter to inspect):</span>
+      grayscale_image = <span onclick="inspectGrayParam('fn', event)" class="syntax-param syntax-param-active text-amber-300">cv2.imread</span>(<span onclick="inspectGrayParam('img', event)" class="syntax-param text-slate-200">'flowers.jpg'</span>, <span onclick="inspectGrayParam('flag', event)" class="syntax-param text-cyan-300">0</span>)`,
+    codeHtml: `<div class="text-slate-400"># Load the image directly in grayscale with flag=0</div>
+      <div>grayscale_image = cv2.<span class="text-yellow-300 font-bold">imread</span>(<span class="text-emerald-300">'flowers.jpg'</span>, <span class="text-cyan-300 font-bold">0</span>)</div>
+      <div class="text-slate-400"># Display and save the grayscale image</div>`,
+    howHtml: `<strong class="text-alphagen-yellow">Method 2 — cv2.imread() with flag=0:</strong> Reads the image straight from disk as a single-channel grayscale image—no extra conversion line needed!`,
+    params: {
+      fn: '<strong>cv2.imread():</strong> Function used to read an image file from disk.',
+      img: '<strong>\'flowers.jpg\':</strong> Path to the input image file to be read.',
+      flag: '<strong>0:</strong> The flag value of 0 specifies that the image should be loaded as a single-channel grayscale image.'
+    }
+  },
+  average: {
+    badge: 'firework.jpg',
+    outLabel: 'Grayscale (Average)',
+    note: '<strong class="text-alphagen-purple">Output:</strong> Each pixel = int((r + g + b) / 3)',
+    syntaxHtml: `<span class="text-slate-500 text-[10px] uppercase block mb-0.5">Syntax (Click any part to inspect):</span>
+      <span onclick="inspectGrayParam('out', event)" class="syntax-param syntax-param-active text-amber-300">grayscale_image[y, x]</span> = int((<span onclick="inspectGrayParam('sum', event)" class="syntax-param text-cyan-300">int(r) + int(g) + int(b)</span>) / <span onclick="inspectGrayParam('div', event)" class="syntax-param text-pink-300">3</span>)`,
+    codeHtml: `<div>height, width, _ = color_image.shape</div>
+      <div>grayscale_image = np.<span class="text-cyan-300 font-bold">zeros</span>((height, width), dtype=np.uint8)</div>
+      <div><span onclick="openPixelAvgSim(event)" class="syntax-param text-purple-300 font-bold">for y in range(height):</span></div>
+      <div class="pl-4"><span onclick="openPixelAvgSim(event)" class="syntax-param text-purple-300 font-bold">for x in range(width):</span></div>
+      <div class="pl-8"><span onclick="openPixelAvgSim(event)" class="syntax-param text-slate-200">b, g, r = color_image[y, x]</span></div>
+      <div class="pl-8"><span onclick="openPixelAvgSim(event)" class="syntax-param text-pink-300">grayscale_image[y, x] = int((int(r) + int(g) + int(b)) / 3)</span></div>`,
+    howHtml: `<strong class="text-alphagen-yellow">Method 3 — Pixel Manipulation (Average):</strong> Click any line of the <code class="font-mono text-purple-300">for</code> loop above to open the live BGR-to-Gray pixel simulator on the right!`,
+    params: {
+      out: '<strong>grayscale_image[y, x]:</strong> Stores the calculated brightness at row y, column x of the blank NumPy array.',
+      sum: '<strong>int(r) + int(g) + int(b):</strong> Sums the Red, Green, and Blue pixel values (converted to int to avoid overflow).',
+      div: '<strong>/ 3:</strong> Divides the sum by 3 to calculate the average grayscale intensity.'
+    }
+  }
+};
+
+function openPixelAvgSim(ev) {
+  playSound('pop');
+  document.querySelectorAll('#s5-gray-code .syntax-param').forEach(el => el.classList.remove('syntax-param-active'));
+  if (ev && ev.target) ev.target.classList.add('syntax-param-active');
+
+  const box = document.getElementById('s5-pixel-sim-box');
+  if (box) box.classList.remove('hidden');
+  updatePixelAvgSim();
+  document.getElementById('s5-gray-param-detail').innerHTML = `<i class="fa-solid fa-circle-info text-alphagen-yellow mr-1"></i> The <strong>for</strong> loops visit each pixel one by one, read its separate <strong>B, G, R</strong> values, and average them into a single gray number!`;
+}
+
+function updatePixelAvgSim() {
+  const preset = document.getElementById('s5-pixel-preset');
+  if (!preset) return;
+  const [b, g, r] = preset.value.split(',').map(Number);
+  const avg = Math.floor((r + g + b) / 3);
+
+  const colorSwatch = document.getElementById('s5-sim-color-swatch');
+  const graySwatch = document.getElementById('s5-sim-gray-swatch');
+  if (colorSwatch) colorSwatch.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+  if (graySwatch) graySwatch.style.backgroundColor = `rgb(${avg}, ${avg}, ${avg})`;
+
+  document.getElementById('s5-sim-bgr-text').innerText = `(${b}, ${g}, ${r})`;
+  document.getElementById('s5-sim-math').innerText = `(${b}+${g}+${r})/3`;
+  document.getElementById('s5-sim-avg-num').innerText = avg;
+  document.getElementById('s5-sim-gray-text').innerText = avg;
+}
+
+function selectGrayMethod(method) {
+  playSound('pop');
+  activeGrayMethod = method;
+  isGrayOutputShown = true;
+  document.querySelectorAll('#slide-5 .interp-pill').forEach(btn => btn.classList.remove('active-pill'));
+  const tab = document.getElementById(`gray-tab-${method}`);
+  if (tab) tab.classList.add('active-pill');
+
+  const d = grayData[method];
+  if (!d) return;
+
+  const simBox = document.getElementById('s5-pixel-sim-box');
+  if (simBox && method !== 'average') simBox.classList.add('hidden');
+
+  document.getElementById('s5-gray-syntax').innerHTML = d.syntaxHtml;
+  document.getElementById('s5-gray-code').innerHTML = d.codeHtml;
+  document.getElementById('s5-gray-how').innerHTML = d.howHtml;
+  document.getElementById('s5-gray-param-detail').innerHTML = `<strong class="text-cyan-300">Tip:</strong> Click any parameter in the syntax box above to see what it does!`;
+  document.getElementById('s5-gray-badge').innerText = d.badge;
+  document.getElementById('s5-gray-out-label').innerText = d.outLabel;
+  document.getElementById('s5-gray-note').innerHTML = d.note;
+  document.getElementById('s5-gray-toggle-btn').innerText = 'Show Color';
+
+  drawGrayCanvases(method, true);
+}
+
+function toggleGrayPreviewMode() {
+  playSound('pop');
+  isGrayOutputShown = !isGrayOutputShown;
+  document.getElementById('s5-gray-toggle-btn').innerText = isGrayOutputShown ? 'Show Color' : 'Run Grayscale';
+  document.getElementById('s5-gray-out-label').innerText = isGrayOutputShown ? grayData[activeGrayMethod].outLabel : 'Original Color';
+  drawGrayCanvases(activeGrayMethod, isGrayOutputShown);
+}
+
+function inspectGrayParam(paramKey, ev) {
+  playSound('pop');
+  document.querySelectorAll('#s5-gray-syntax .syntax-param').forEach(el => el.classList.remove('syntax-param-active'));
+  if (ev && ev.target) ev.target.classList.add('syntax-param-active');
+
+  const d = grayData[activeGrayMethod];
+  if (d && d.params[paramKey]) {
+    document.getElementById('s5-gray-param-detail').innerHTML = `<i class="fa-solid fa-circle-info text-alphagen-yellow mr-1"></i> ${d.params[paramKey]}`;
+  }
+}
+
+function drawGrayCanvases(method, applyGray) {
+  const origCanvas = document.getElementById('canvas-s5-gray-orig');
+  const outCanvas = document.getElementById('canvas-s5-gray-out');
+  if (!origCanvas || !outCanvas) return;
+
+  const octx = origCanvas.getContext('2d');
+  const gctx = outCanvas.getContext('2d');
+  const w = origCanvas.width;
+  const h = origCanvas.height;
+
+  const renderScene = (ctx, grayscale) => {
+    ctx.save();
+    ctx.clearRect(0, 0, w, h);
+    if (grayscale) ctx.filter = 'grayscale(100%)';
+
+    if (method === 'cvtcolor') {
+      // Balloons scene matching PDF Page 2
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(0, 0, w, h);
+      const balloons = [
+        [36, 48, 26, '#f43f5e'], [80, 42, 28, '#22c55e'], [130, 50, 27, '#ec4899'],
+        [165, 42, 24, '#38bdf8'], [58, 92, 25, '#facc15'], [110, 96, 28, '#7e22ce'],
+        [156, 94, 24, '#fb923c']
+      ];
+      balloons.forEach(([x, y, r, color]) => {
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x, y + r);
+        ctx.lineTo(x + (x % 10) - 5, h);
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 0.85, r, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (method === 'imread') {
+      // Colorful flowers scene matching PDF Page 3
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(0, 0, w, h);
+      const flowers = [
+        [40, 42, '#ef4444'], [98, 46, '#f97316'], [156, 40, '#f8fafc'],
+        [36, 102, '#a855f7'], [98, 104, '#ec4899'], [156, 102, '#facc15']
+      ];
+      flowers.forEach(([fx, fy, color]) => {
+        ctx.fillStyle = color;
+        for (let a = 0; a < 6; a++) {
+          const ang = (a * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.arc(fx + Math.cos(ang) * 14, fy + Math.sin(ang) * 14, 11, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 7, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      // Fireworks scene matching PDF Page 5
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, w, h);
+      const bursts = [
+        [52, 58, 34, '#f472b6'], [138, 52, 32, '#38bdf8'], [98, 104, 28, '#facc15']
+      ];
+      bursts.forEach(([bx, by, rad, color]) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 16; i++) {
+          const ang = (i * Math.PI) / 8;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(ang) * rad, by + Math.sin(ang) * rad);
+          ctx.stroke();
+        }
+      });
+    }
+    ctx.restore();
+  };
+
+  renderScene(octx, false);
+  renderScene(gctx, applyGray);
+}
+
+/* ================= SLIDE 8: COLOR FILTER LAB ================= */
+const filterCodeExplanations = {
+  import: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Libraries:</strong> <code class="font-mono text-purple-300">cv2</code> opens and blends images, while <code class="font-mono text-purple-300">numpy</code> creates the solid color overlay grid.',
+  imread: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> cv2.imread():</strong> Loads your chosen photo into Python so we can place a filter on top of it.',
+  color: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> color_filter:</strong> A BGR tuple representing the filter tint. For example, <code class="font-mono text-cyan-300">(255, 0, 0)</code> is pure Blue.',
+  alpha: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> transparency:</strong> A float from <code class="font-mono text-pink-300">0.0</code> (completely clear) to <code class="font-mono text-pink-300">1.0</code> (solid filter color).',
+  full_like_var: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> color_overlay:</strong> The variable that stores our brand new solid-color image before we blend it with the photo.',
+  full_like: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> np.full_like():</strong> Creates a new array with the <strong>exact same shape and size</strong> as the given image, filled with your chosen color.',
+  fl_image: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> image:</strong> The input image whose height, width, and color channels <code class="font-mono text-cyan-300">np.full_like()</code> copies.',
+  fl_color: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> color_filter:</strong> The BGR color value used to fill every single pixel of the new overlay image.',
+  fl_dtype: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> dtype=np.uint8:</strong> Specifies the data type of the array (8-bit integers from 0 to 255), which is required for standard image pixels.',
+  addWeighted: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> cv2.addWeighted():</strong> Blends two images together using a <strong>weighted sum</strong> controlled by your transparency value.',
+  aw_image: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> image (1st input):</strong> The original photo you want to place the color filter on top of.',
+  aw_w1: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Weight of 1st image (1 - transparency):</strong> Decides how much of the <strong>original photo</strong> shows through. For example, if transparency is <code class="font-mono">0.5</code>, this weight is <code class="font-mono">1 - 0.5 = 0.5</code>.',
+  aw_overlay: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> color_overlay (2nd input):</strong> The solid-color overlay created with <code class="font-mono text-cyan-300">np.full_like()</code>.',
+  aw_w2: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Weight of 2nd image (transparency):</strong> Decides how strong the <strong>color filter</strong> looks. Higher values make the tint stronger and the original photo fainter.',
+  aw_gamma: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Brightness Value (last 0 / gamma):</strong> A number added to every pixel after blending! Leaving it at <code class="font-mono">0</code> keeps normal brightness. <strong>Positive values</strong> (like <code class="font-mono">40</code> or <code class="font-mono">80</code>) make the whole image brighter; <strong>negative values</strong> (like <code class="font-mono">-40</code>) make it darker!',
+  imshow: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Display Functions:</strong> Opens a window showing the final filtered image until you press any key.'
+};
+
+function inspectFilterCode(key, ev) {
+  playSound('pop');
+  document.querySelectorAll('#slide-8 .syntax-param').forEach(el => el.classList.remove('syntax-param-active'));
+  if (ev && ev.target) ev.target.classList.add('syntax-param-active');
+
+  const explain = document.getElementById('s8-filter-explain');
+  if (explain && filterCodeExplanations[key]) {
+    explain.innerHTML = filterCodeExplanations[key];
+  }
+}
+
+function drawBirthdayCard(ctx, w, h, bgrTuple, alpha, gamma = 0) {
+  ctx.clearRect(0, 0, w, h);
+
+  // Teal backdrop matching PDF Page 3
+  ctx.fillStyle = '#0d9488';
+  ctx.fillRect(0, 0, w, h);
+
+  // Top flowers
+  ctx.fillStyle = '#fce7f3';
+  ctx.beginPath();
+  ctx.arc(42, 40, 18, 0, Math.PI * 2);
+  ctx.arc(148, 38, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#9d174d';
+  ctx.beginPath();
+  ctx.arc(18, 60, 16, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mint card
+  ctx.fillStyle = '#a7f3d0';
+  ctx.fillRect(10, 56, w - 20, 82);
+
+  // Text: HAPPY Birthday
+  ctx.fillStyle = '#15803d';
+  ctx.font = 'bold 20px Poppins, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('HAPPY', w / 2, 88);
+  ctx.font = 'italic bold 26px Poppins, sans-serif';
+  ctx.fillText('Birthday', w / 2, 118);
+
+  // Bottom flowers
+  ctx.fillStyle = '#fb923c';
+  ctx.beginPath();
+  ctx.arc(42, 162, 24, 0, Math.PI * 2);
+  ctx.arc(146, 158, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f5d0fe';
+  ctx.beginPath();
+  ctx.arc(96, 170, 26, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Apply translucent BGR -> RGB overlay if alpha > 0
+  if (bgrTuple && alpha > 0) {
+    const [b, g, r] = bgrTuple;
+    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Apply brightness shift (gamma) if non-zero
+  if (gamma !== 0) {
+    if (gamma > 0) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.6, gamma / 180)})`;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(0.6, Math.abs(gamma) / 140)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+}
+
+function updateColorFilterSim() {
+  playSound('pop');
+  const bgrStr = document.getElementById('s8-color-select').value;
+  const alpha = parseFloat(document.getElementById('s8-alpha-select').value);
+  const gammaEl = document.getElementById('s8-gamma-select');
+  const gamma = gammaEl ? parseInt(gammaEl.value, 10) : 0;
+  const w1 = (1 - alpha).toFixed(2).replace(/\.00$/, '.0');
+  const bgr = bgrStr.split(',').map(Number);
+
+  document.getElementById('s8-code-w1').innerText = w1;
+  document.getElementById('s8-code-w2').innerText = alpha;
+  document.getElementById('s8-filter-badge').innerText = `BGR (${bgrStr}) | α=${alpha} | γ=${gamma}`;
+
+  const origCanvas = document.getElementById('canvas-s8-filter-orig');
+  const outCanvas = document.getElementById('canvas-s8-filter-out');
+  if (origCanvas) drawBirthdayCard(origCanvas.getContext('2d'), origCanvas.width, origCanvas.height, null, 0, 0);
+  if (outCanvas) drawBirthdayCard(outCanvas.getContext('2d'), outCanvas.width, outCanvas.height, bgr, alpha, gamma);
+}
+
+/* ================= CHECKLIST TOGGLER ================= */
+function toggleChallengeCheck(cardId, groupPrefix, total) {
+  playSound('pop');
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  card.classList.toggle('checked');
+
+  const slideContainer = card.closest('.slide-panel');
+  const checked = slideContainer ? slideContainer.querySelectorAll('.checkbox-card.checked').length : 0;
+
+  const cEl = document.getElementById(`${groupPrefix}-count`);
+  if (cEl) cEl.innerText = `${checked} / ${total}`;
+  if (checked === total) triggerSuccessConfetti();
+}
+
+/* ================= SLIDE 10: FINAL QUIZ ================= */
+function checkFinalQuiz(btn, isCorrect) {
+  const row = btn.parentElement;
+  row.querySelectorAll('.quiz-option').forEach(b => b.classList.remove('selected-correct', 'selected-wrong'));
+
+  if (isCorrect) {
+    btn.classList.add('selected-correct');
+    playSound('correct');
+  } else {
+    btn.classList.add('selected-wrong');
+    playSound('wrong');
+  }
+}
+
+/* Global Listeners & Keyboard Hook */
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') handleNextOrFinish();
+  if (e.key === 'ArrowLeft') prevSlide();
+});
+
+window.addEventListener('resize', fitStageToScreen);
+
+window.addEventListener('DOMContentLoaded', () => {
+  currentSlide = 1;
+  initHeaderDots();
+  updateSlideDisplay();
+  fitStageToScreen();
+
+  // Initialize Slide 4 Grayscale Swatch
+  updateS4GraySwatch(128);
+
+  // Initialize Slide 5 Grayscale Explorer
+  selectGrayMethod('cvtcolor');
+
+  // Initialize Slide 8 Color Filter Lab
+  updateColorFilterSim();
+});
+</script>
+</body>
+</html>
